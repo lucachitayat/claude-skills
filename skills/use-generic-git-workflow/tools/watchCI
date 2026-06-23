@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Wait, then report current CI check status and exit.
+# Run again if checks are still pending.
+#
+# Usage: ./watchCI [--wait 300]
+
+WAIT=300
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --wait) WAIT="$2"; shift 2 ;;
+        *) echo "Usage: ./watchCI [--wait 300]"; exit 1 ;;
+    esac
+done
+
+if ! command -v gh &> /dev/null; then
+    echo "[watchCI] ERROR: gh CLI not available"
+    exit 1
+fi
+
+sleep "$WAIT"
+
+CURRENT=$(gh pr checks --json name,state --jq 'sort_by(.name) | .[] | "\(.name)\t\(.state)"' 2>&1)
+if [ $? -ne 0 ]; then
+    echo "[watchCI] ERROR: $CURRENT"
+    exit 1
+fi
+
+# Bare "*-yaml" checks (no parenthetical suffix) are deployment gates that stay
+# pending indefinitely until someone triggers a deploy.  Only "*-yaml (...)"
+# sub-steps and non-yaml checks represent real build results.
+is_deploy_gate() {
+    local name="$1"
+    # Matches "Something-yaml" but NOT "Something-yaml (Build ...)"
+    [[ "$name" =~ -yaml$ ]]
+}
+
+PASS=0; FAIL=0; PENDING=0; NEUTRAL=0; DEPLOY_GATE=0
+
+while IFS=$'\t' read -r name state; do
+    [ -z "$name" ] && continue
+    if is_deploy_gate "$name"; then
+        if [[ "$state" =~ ^(QUEUED|IN_PROGRESS|PENDING)$ ]]; then
+            DEPLOY_GATE=$((DEPLOY_GATE + 1))
+        fi
+        # Don't count deploy gates in any primary bucket
+        continue
+    fi
+    case "$state" in
+        SUCCESS)      PASS=$((PASS + 1)) ;;
+        FAILURE)      FAIL=$((FAIL + 1)) ;;
+        QUEUED|IN_PROGRESS|PENDING) PENDING=$((PENDING + 1)) ;;
+        NEUTRAL|SKIPPED)            NEUTRAL=$((NEUTRAL + 1)) ;;
+    esac
+done <<< "$CURRENT"
+
+SUMMARY="${PASS} passed, ${FAIL} failed, ${PENDING} pending, ${NEUTRAL} skipped"
+if [ "$DEPLOY_GATE" -gt 0 ]; then
+    SUMMARY="${SUMMARY}, ${DEPLOY_GATE} deploy gate(s) waiting"
+fi
+echo "[watchCI] ${SUMMARY}"
+
+if [ "$FAIL" -gt 0 ]; then
+    while IFS=$'\t' read -r name state; do
+        is_deploy_gate "$name" && continue
+        [[ "$state" == "FAILURE" ]] && echo "[watchCI] FAIL: $name"
+    done <<< "$CURRENT"
+fi
+
+if [ "$PENDING" -gt 0 ]; then
+    while IFS=$'\t' read -r name state; do
+        is_deploy_gate "$name" && continue
+        [[ "$state" =~ ^(QUEUED|IN_PROGRESS|PENDING)$ ]] && echo "[watchCI] PENDING: $name ($state)"
+    done <<< "$CURRENT"
+    echo "[watchCI] Run again to check remaining."
+elif [ "$FAIL" -eq 0 ]; then
+    echo "[watchCI] All checks passed."
+fi

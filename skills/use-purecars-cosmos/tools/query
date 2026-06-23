@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Run a SQL query against a CosmosDB container.
+# Usage: ./query --env qa|prod --container ai-conversations --sql "SELECT ..." [--domain autominer] [--db shared] [--top N] [--partition-key PK] [--count-only] [--continuation-token TOKEN]
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Defaults
+DOMAIN=""
+ENV=""
+DB=""
+CONTAINER=""
+SQL=""
+TOP=""
+PARTITION_KEY=""
+COUNT_ONLY=""
+CONTINUATION_TOKEN=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --domain)
+            DOMAIN="$2"
+            shift 2
+            ;;
+        --env)
+            ENV="$2"
+            shift 2
+            ;;
+        --db)
+            DB="$2"
+            shift 2
+            ;;
+        --container)
+            CONTAINER="$2"
+            shift 2
+            ;;
+        --sql)
+            SQL="$2"
+            shift 2
+            ;;
+        --top)
+            TOP="$2"
+            shift 2
+            ;;
+        --partition-key)
+            PARTITION_KEY="$2"
+            shift 2
+            ;;
+        --count-only)
+            COUNT_ONLY="--count-only"
+            shift
+            ;;
+        --continuation-token)
+            CONTINUATION_TOKEN="$2"
+            shift 2
+            ;;
+        *)
+            echo "ERROR: Unknown argument: $1" >&2
+            echo "Usage: ./query --env qa|prod --container <container> --sql <query> [--domain autominer] [--db shared] [--top N]" >&2
+            exit 1
+            ;;
+    esac
+done
+
+if [ -z "$CONTAINER" ] || [ -z "$SQL" ]; then
+    echo "ERROR: --env, --container, and --sql are required" >&2
+    echo "Usage: ./query --env qa|prod --container <container> --sql <query>" >&2
+    exit 1
+fi
+
+if ! command -v python3 &> /dev/null; then
+    echo "ERROR: python3 not found. Ensure Python 3.9+ is installed." >&2
+    exit 1
+fi
+
+CMD=(python3 "$SCRIPT_DIR/cosmos.py")
+
+[ -n "$DOMAIN" ] && CMD+=(--domain "$DOMAIN")
+[ -n "$ENV" ] && CMD+=(--env "$ENV")
+
+CMD+=(query --container "$CONTAINER" --sql "$SQL")
+
+[ -n "$DB" ] && CMD+=(--db "$DB")
+[ -n "$TOP" ] && CMD+=(--top "$TOP")
+[ -n "$PARTITION_KEY" ] && CMD+=(--partition-key "$PARTITION_KEY")
+[ -n "$COUNT_ONLY" ] && CMD+=($COUNT_ONLY)
+[ -n "$CONTINUATION_TOKEN" ] && CMD+=(--continuation-token "$CONTINUATION_TOKEN")
+
+exec "${CMD[@]}"

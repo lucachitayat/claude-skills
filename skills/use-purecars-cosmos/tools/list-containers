@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# List databases or containers in a CosmosDB account.
+# Usage: ./list-containers --env qa|prod [--domain autominer] [--db <database>]
+#   Without --db: lists all databases
+#   With --db:    lists containers in that database
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Defaults
+DOMAIN=""
+ENV=""
+DB=""
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --domain)
+            DOMAIN="$2"
+            shift 2
+            ;;
+        --env)
+            ENV="$2"
+            shift 2
+            ;;
+        --db)
+            DB="$2"
+            shift 2
+            ;;
+        *)
+            echo "ERROR: Unknown argument: $1" >&2
+            echo "Usage: ./list-containers --env qa|prod [--domain autominer] [--db <database>]" >&2
+            exit 1
+            ;;
+    esac
+done
+
+if ! command -v python3 &> /dev/null; then
+    echo "ERROR: python3 not found. Ensure Python 3.9+ is installed." >&2
+    exit 1
+fi
+
+CMD=(python3 "$SCRIPT_DIR/cosmos.py")
+
+[ -n "$DOMAIN" ] && CMD+=(--domain "$DOMAIN")
+[ -n "$ENV" ] && CMD+=(--env "$ENV")
+
+if [ -z "$DB" ]; then
+    CMD+=(list-dbs)
+else
+    CMD+=(list-containers --db "$DB")
+fi
+
+exec "${CMD[@]}"

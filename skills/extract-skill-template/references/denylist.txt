@@ -1,0 +1,71 @@
+# denylist version: 1.0.0
+# sha256: <fill-on-commit>
+# Purpose: versioned org-token denylist for the PureCars/Obelisk skill-anonymizer.
+#          Each non-comment, non-blank line is an extended regex (grep -E) matching a
+#          real org identifier that must NEVER leak into a portable skill template's
+#          starter/ tree. A match in VERIFY means a placeholder was missed.
+#
+# IMPORTANT: grep's -f reads EVERY line as a pattern, including these "#" lines, so a raw
+#            `grep -f denylist.txt` would treat comments as literal patterns and produce
+#            false matches. Consumers MUST strip comment + blank lines before feeding -f.
+#            All documentation is kept in "#" lines (here at top + section headers) so a
+#            single comment/blank filter is sufficient.
+#
+# Intended invocation (VERIFY step, pre-commit hook, audit manifest all use this form):
+#   grep -rniE -f <(grep -vE '^\s*#|^\s*$' denylist.txt) starter/
+#
+# -r recurse, -n line numbers, -i case-insensitive, -E extended regex, -f pattern-file.
+
+# === Jira / Atlassian ===
+[a-z0-9-]+\.atlassian\.net
+customfield_1[0-9]{4}
+customfield_(10005|10007|10009|10012|10500|10600|11588)
+
+# === Org names / domains ===
+purecars
+[a-z0-9.-]+\.purecars\.com
+(setup|api|app)debug\.purecars\.com
+@purecars\.com
+
+# === Brand / product / repo names (anonymize all of these) ===
+# Standalone org/product/monorepo/codename brands. autominer/tam/etc. are also in the
+# Kubical-domain section below; these catch the brand surface outside that alternation.
+\b(obelisk|kubical)\b
+# .NET-style instance namespaces: Company.Product.* (e.g. PureCars.AutoMiner.Tests).
+# Generic shape — flag any TitleCase dotted namespace rooted at a brand token.
+(PureCars|AutoMiner|OneKeel)\.[A-Za-z0-9.]+
+
+# === Cosmos / Azure infrastructure ===
+pck8s
+clients(qa)?\.purecars
+clients#?\{?[A-Za-z.]*[Ss]uffix\}?\.purecars
+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+# === Kubical domain names (cosmos routing) ===
+# WARNING: high false-positive risk (common English words like "video", "leads",
+#          "accounts" appear in generic prose). Tune / trim this section per project.
+\b(autominer|auto-miner|inventory|accounts|leads|budgets|video|facebook|fcbk|gads|amazon|amz|datawarehouse|dw|cdp|tam|sos|dlrad|devops)\b
+
+# === Jira project keys / team prefixes (ticket references) ===
+# NOTE: bare board IDs (numeric) are NOT matched here — they are indistinguishable from
+#       ordinary integers and would flood with false positives; review board refs manually.
+\b(DLRAD|DATA|QA|DEVOPS|BUGS|SOS|CDP|TAM|IM|FCBK|GADS|AMZ|DW|BUD)-[0-9]+\b
+
+# === Inline secret shapes (also scanned by the dedicated secret scanner) ===
+eyJ[A-Za-z0-9_-]{10,}
+gh[pousr]_[A-Za-z0-9]{20,}
+xox[baprs]-[A-Za-z0-9-]+
+# high false-positive: matches any long base64 blob (hashes, embeds, data URIs) — manual review required.
+[A-Za-z0-9+/]{40,}={0,2}
+
+# === TUNING ===
+# This denylist favors RECALL over PRECISION: it is cheaper to flag a benign string for
+# human review than to ship a leaked org identifier in a public template. Two sections are
+# deliberately broad and WILL over-match:
+#   1. Domain names — bare dictionary words (video, leads, accounts, dw, qa). Trim the
+#      alternation to the domains a given project actually touches.
+#   2. base64 keys — the [A-Za-z0-9+/]{40,} pattern hits any long token; treat its hits as
+#      "inspect", not "fail".
+# A project should APPEND its own org-specific tokens (account GUIDs, internal hostnames,
+# codenames) rather than editing the shared patterns above. Future work: a per-project
+# codename registry that is concatenated onto this base list before the VERIFY grep runs.
