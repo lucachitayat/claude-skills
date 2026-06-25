@@ -1,0 +1,20 @@
+[
+  {"query": "ok so i recorded our q3 planning meeting on my phone, it's sitting in ~/Downloads as 'planning_oct.m4a' and it's like an hour long — i need the actual words written out so i can pull action items, can you handle that?", "should_trigger": true},
+  {"query": "got a voicemail from the contractor that i saved as voicemail_0612.mp3, what did he actually say in it? i can't tell from listening on speaker", "should_trigger": true},
+  {"query": "transcribe this please: /Users/me/interviews/source_interview_raw.wav", "should_trigger": true},
+  {"query": "i'm ingesting a bunch of raw audio docs into my obsidian vault — this one's a 90-min founder interview (founder_session.m4a). need it as a text note i can link and tag", "should_trigger": true},
+  {"query": "can you make subtitles for my podcast episode? the audio file is ep42_final.mp3 and i want an .srt to upload alongside it", "should_trigger": true},
+  {"query": "got a lecture recording from class today, physics_lecture_wk6.wav, ~50 min. turn it into notes-ready text for me", "should_trigger": true},
+  {"query": "this is a spanish-language recording of my abuela telling family stories (abuela_stories.m4a) — pull the words out, it's in spanish so keep it in spanish", "should_trigger": true},
+  {"query": "i have a recording of a customer call (support_call_2291.mp3) and i need to quote them in a ticket — get me the text of what was said", "should_trigger": true},
+  {"query": "/audio-to-text recording.m4a", "should_trigger": true},
+  {"query": "can you transcribe my lecture? it's a .mp4 screen recording of the slides with my voice over it — just process the video and give me text", "should_trigger": true},
+  {"query": "i want to add burned-in captions to my youtube video before i upload it, the file is intro_vid.mp4", "should_trigger": false},
+  {"query": "take this blog post draft and read it aloud — i want an audiobook-style mp3 of the article so i can listen on my commute", "should_trigger": false},
+  {"query": "extract the text from this scanned PDF of a contract i got — it's all images, scanned_contract.pdf", "should_trigger": false},
+  {"query": "set up live captions for my zoom call this afternoon so deaf attendees can follow along in real time", "should_trigger": false},
+  {"query": "there's a bunch of hiss and AC hum on this interview recording (noisy_interview.wav) — can you clean it up and remove the background noise?", "should_trigger": false},
+  {"query": "i have a 2-hour dj set as one big mp3, can you split it into separate tracks at the song boundaries?", "should_trigger": false},
+  {"query": "here's my team's standup transcript from yesterday (standup_2026-06-23.txt) — summarize it into 3 bullet points and pull out the blockers", "should_trigger": false},
+  {"query": "quick one — how long is this voice memo? the file's interview_take2.m4a, just need the duration in minutes", "should_trigger": false}
+]
